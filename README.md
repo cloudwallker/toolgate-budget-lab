@@ -108,3 +108,9 @@ An unknown call may hold its slot indefinitely if the tool cannot supply termina
 ## License
 
 [MIT](LICENSE), copyright cloudwallker.
+
+Check gateway environment settings before starting services. The command prints the number of distinct principals and the configured timeout, and exits with status 2 for invalid settings.
+
+```sh
+python -m toolgate.cli check-config
+```
