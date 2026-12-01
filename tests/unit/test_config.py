@@ -24,7 +24,9 @@ def test_check_config_reports_only_public_counts(monkeypatch, capsys):
     monkeypatch.setenv("TOTAL_TIMEOUT_SECONDS", "5")
     main(["check-config"])
     assert json.loads(capsys.readouterr().out) == {
-        "status": "valid", "principal_count": 2, "timeout_seconds": 5,
+        "status": "valid",
+        "principal_count": 2,
+        "timeout_seconds": 5,
     }
     monkeypatch.setenv("TOTAL_TIMEOUT_SECONDS", "invalid-private-value")
     with pytest.raises(SystemExit) as stopped:

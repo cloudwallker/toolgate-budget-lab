@@ -9,7 +9,6 @@ from pathlib import Path
 from uuid import UUID
 
 
-
 async def initialize_tools():
     from mock_tools.store import OperationStore
 
@@ -125,11 +124,15 @@ def main(argv=None):
         except ValueError:
             parser.error("invalid gateway environment; check the required settings and timeout")
         principals = {principal for _, principal in settings.principal_keys}
-        print(json.dumps({
-            "status": "valid",
-            "principal_count": len(principals),
-            "timeout_seconds": settings.total_timeout_seconds,
-        }))
+        print(
+            json.dumps(
+                {
+                    "status": "valid",
+                    "principal_count": len(principals),
+                    "timeout_seconds": settings.total_timeout_seconds,
+                }
+            )
+        )
     elif args.command == "migrate":
         from alembic import command
         from alembic.config import Config
