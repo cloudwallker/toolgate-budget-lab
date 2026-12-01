@@ -108,3 +108,9 @@ docker compose run --rm api-a reconcile --reserved --limit 100
 ## 许可证
 
 [MIT](LICENSE)，署名 cloudwallker。
+
+启动服务前可离线验证网关环境变量。成功时显示去重后的主体数量与超时时间，配置不合法时返回退出码 2。
+
+```sh
+python -m toolgate.cli check-config
+```

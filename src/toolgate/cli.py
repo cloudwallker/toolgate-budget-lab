@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 from uuid import UUID
 
-from sqlalchemy.dialects.postgresql import insert
 
 
 async def initialize_tools():
@@ -22,6 +21,8 @@ async def initialize_tools():
 
 
 async def seed(daily_limit, max_inflight):
+    from sqlalchemy.dialects.postgresql import insert
+
     from toolgate.db import Database
     from toolgate.models import Principal
 
@@ -96,6 +97,9 @@ def main(argv=None):
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
     parser = argparse.ArgumentParser(description="ToolGate Budget Lab local operations")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser(
+        "check-config", help="validate gateway settings without connecting to services"
+    )
     commands.add_parser("migrate")
     commands.add_parser("init-tools")
     seed_parser = commands.add_parser("seed")
@@ -113,7 +117,20 @@ def main(argv=None):
             "--port", type=int, default=58083 if name == "serve-tools" else 58081
         )
     args = parser.parse_args(argv)
-    if args.command == "migrate":
+    if args.command == "check-config":
+        from toolgate.config import Settings
+
+        try:
+            settings = Settings.from_env()
+        except ValueError:
+            parser.error("invalid gateway environment; check the required settings and timeout")
+        principals = {principal for _, principal in settings.principal_keys}
+        print(json.dumps({
+            "status": "valid",
+            "principal_count": len(principals),
+            "timeout_seconds": settings.total_timeout_seconds,
+        }))
+    elif args.command == "migrate":
         from alembic import command
         from alembic.config import Config
 
