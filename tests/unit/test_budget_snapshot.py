@@ -8,7 +8,9 @@ from toolgate.budget import BudgetStore
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("used", "held", "expected"), [(1, 1, 2), (9, 0, 1), (4, 4, 0), (12, 0, 0)])
+@pytest.mark.parametrize(
+    ("used", "held", "expected"), [(1, 1, 2), (9, 0, 1), (4, 4, 0), (12, 0, 0)]
+)
 async def test_snapshot_counts_capacity_at_the_tighter_limit(used, held, expected):
     database = MagicMock()
     session = database.sessions.begin.return_value.__aenter__.return_value
