@@ -147,14 +147,17 @@ class BudgetStore:
             now = await self._now(session)
             usage = await session.get(DailyUsage, (principal_id, now.date()))
             used = usage.used if usage else 0
+            inflight = await self._held(session, principal_id)
+            remaining = principal.daily_limit - used
             return {
                 "principal_id": principal_id,
                 "utc_date": now.date().isoformat(),
                 "used": used,
                 "daily_limit": principal.daily_limit,
-                "remaining": principal.daily_limit - used,
+                "remaining": remaining,
                 "max_inflight": principal.max_inflight,
-                "inflight": await self._held(session, principal_id),
+                "inflight": inflight,
+                "available_now": max(0, min(remaining, principal.max_inflight - inflight)),
             }
 
     async def audit_rejection(self, principal_id, reason):

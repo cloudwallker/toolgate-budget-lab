@@ -24,6 +24,8 @@ English | [中文](README_ZH.md)
 
 The fixed read-only tools are `catalog.lookup` and `catalog.summary`. No LLM is needed to run the lab.
 
+`GET /v1/budget` includes `available_now`, the number of additional calls allowed by both daily quota and free concurrent slots at the time of the snapshot.
+
 ## Quick start
 
 Requires Docker Engine and Compose. Local bootstrap generates random demo credentials once; existing credentials, volumes, and budgets are preserved.
