@@ -24,6 +24,8 @@
 
 固定只读工具为 `catalog.lookup`、`catalog.summary`，运行实验无需大模型。
 
+`GET /v1/budget` 的 `available_now` 同时考虑剩余每日额度和可用并发槽位，反映读取快照时还能接纳的调用数。每个新请求仍须通过实时准入。
+
 ## 快速启动
 
 需要 Docker Engine 和 Compose。首次启动生成随机本地演示凭据；再次启动保留凭据、数据卷和已有额度。
