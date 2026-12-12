@@ -1,5 +1,7 @@
 """Catch invalid configuration and accidental disclosure of credentials."""
 
+import json
+
 import pytest
 
 from toolgate.config import Settings
@@ -12,6 +14,25 @@ def environment():
         "TOOL_INTERNAL_KEY": "fixture-internal",
         "PRINCIPAL_KEYS": '{"fixture-alpha":"alpha","fixture-beta":"beta"}',
     }
+
+
+def test_check_config_reports_only_public_counts(monkeypatch, capsys):
+    from toolgate.cli import main
+
+    for name, value in environment().items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("TOTAL_TIMEOUT_SECONDS", "5")
+    main(["check-config"])
+    assert json.loads(capsys.readouterr().out) == {
+        "status": "valid",
+        "principal_count": 2,
+        "timeout_seconds": 5,
+    }
+    monkeypatch.setenv("TOTAL_TIMEOUT_SECONDS", "invalid-private-value")
+    with pytest.raises(SystemExit) as stopped:
+        main(["check-config"])
+    assert stopped.value.code == 2
+    assert "invalid-private-value" not in capsys.readouterr().err
 
 
 def test_identity_is_derived_from_configured_key_and_never_from_request():
