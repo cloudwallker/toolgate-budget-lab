@@ -28,6 +28,8 @@
 
 当 `available_now` 为零，`blocked_by` 按准入顺序列出已耗尽的每日额度（`DAILY_BUDGET_EXHAUSTED`）或并发槽位（`CONCURRENCY_EXHAUSTED`），两者可能同时出现。空列表表示两项均有余量。`daily_reset_at` 给出下一个 UTC 零点，此时仍被占用的槽位会继续限制新调用。
 
+`inflight_by_state` 将当前主体占用的并发槽位按 `reserved`（预留）、`dispatching`（派发中）、`running`（运行中）和 `unknown`（结果待确认）分别计数，合计等于 `inflight`。跨 UTC 日期仍未释放的调用也计入，有助于排查每日额度已更新却无法继续调用的原因。
+
 ## 快速启动
 
 需要 Docker Engine 和 Compose。首次启动生成随机本地演示凭据；再次启动保留凭据、数据卷和已有额度。

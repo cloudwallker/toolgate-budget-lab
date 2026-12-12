@@ -28,6 +28,8 @@ The fixed read-only tools are `catalog.lookup` and `catalog.summary`. No LLM is 
 
 When `available_now` is zero, `blocked_by` lists all exhausted limits in admission order (`DAILY_BUDGET_EXHAUSTED`, `CONCURRENCY_EXHAUSTED`). An empty list means both limits have room. `daily_reset_at` marks the next UTC midnight. Held slots can still block new calls after this time.
 
+`inflight_by_state` splits occupied slots into `reserved`, `dispatching`, `running` and `unknown` counts for the current principal. They sum to `inflight`. This includes unresolved calls from prior UTC days, so a fresh daily budget can still have no free slots.
+
 ## Quick start
 
 Requires Docker Engine and Compose. Local bootstrap generates random demo credentials once; existing credentials, volumes, and budgets are preserved.

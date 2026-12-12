@@ -107,7 +107,14 @@ async def test_day_rollover_does_not_reset_old_unknown_occupancy(database, princ
     denied = await new.admit(principal, uuid4(), request())
     assert second.is_new and denied.error == "CONCURRENCY_EXHAUSTED"
     assert (await new.budget(principal))["used"] == 1
-    assert (await new.budget(principal))["inflight"] == 2
+    snapshot = await new.budget(principal)
+    assert snapshot["inflight"] == 2
+    assert snapshot["inflight_by_state"] == {
+        "reserved": 1,
+        "dispatching": 0,
+        "running": 0,
+        "unknown": 1,
+    }
 
 
 async def test_authorization_rejection_has_no_call_or_credit(database, principal):
