@@ -120,3 +120,9 @@ docker compose run --rm api-a reconcile --reserved --limit 100
 ```sh
 python -m toolgate.cli check-config
 ```
+
+用 `reconcile --reserved --dry-run` 预览下一批清理量。只统计到期且仍持有并发名额的预留，最多计入指定上限，不释放名额。清理按截止时间从早到晚处理，同时到期时按调用编号排序，实际释放前仍会复核。
+
+```console
+docker compose run --rm api-a reconcile --reserved --limit 100 --dry-run
+```

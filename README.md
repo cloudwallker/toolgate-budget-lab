@@ -120,3 +120,9 @@ Check gateway environment settings before starting services. The command prints 
 ```sh
 python -m toolgate.cli check-config
 ```
+
+Preview the next cleanup batch with `reconcile --reserved --dry-run`. It counts held reservations already past their deadline, up to the limit. No slots are released. Cleanup considers the earliest deadline first, breaking ties by call ID, and rechecks each reservation before release.
+
+```console
+docker compose run --rm api-a reconcile --reserved --limit 100 --dry-run
+```

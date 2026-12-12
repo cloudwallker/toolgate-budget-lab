@@ -47,14 +47,29 @@ async def seed(daily_limit, max_inflight):
         await database.close()
 
 
+def expired_reservations(limit):
+    from sqlalchemy import func, select
+
+    from toolgate.models import Call
+
+    return (
+        select(Call.id)
+        .where(
+            Call.state == "reserved",
+            Call.slot_held.is_(True),
+            Call.deadline <= func.clock_timestamp(),
+        )
+        .order_by(Call.deadline, Call.id)
+        .limit(limit)
+    )
+
+
 async def reconcile(args):
     import httpx
-    from sqlalchemy import select
 
     from toolgate.budget import BudgetStore
     from toolgate.config import Settings
     from toolgate.db import Database
-    from toolgate.models import Call
     from toolgate.reconcile import reap_reserved
     from toolgate.reconcile import reconcile as reconcile_one
 
@@ -64,13 +79,9 @@ async def reconcile(args):
     try:
         if args.reserved:
             async with database.sessions() as session:
-                ids = list(
-                    (
-                        await session.execute(
-                            select(Call.id).where(Call.state == "reserved").limit(args.limit)
-                        )
-                    ).scalars()
-                )
+                ids = list(await session.scalars(expired_reservations(args.limit)))
+            if args.dry_run:
+                return {"expired_candidates": len(ids), "limit": args.limit}
             released = sum([await reap_reserved(store, call_id) for call_id in ids])
             return {"checked": len(ids), "released": released}
         async with httpx.AsyncClient(follow_redirects=False) as client:
@@ -108,6 +119,9 @@ def main(argv=None):
     reconcile_target = reconcile_parser.add_mutually_exclusive_group(required=True)
     reconcile_target.add_argument("--call-id", type=UUID)
     reconcile_target.add_argument("--reserved", action="store_true")
+    reconcile_parser.add_argument(
+        "--dry-run", action="store_true", help="count expired reservations without releasing them"
+    )
     reconcile_parser.add_argument("--limit", type=int, default=100)
     for name in ("serve-api", "serve-tools"):
         serve_parser = commands.add_parser(name)
@@ -146,6 +160,8 @@ def main(argv=None):
             parser.error("daily limit must be nonnegative and max inflight positive")
         asyncio.run(seed(args.daily_limit, args.max_inflight))
     elif args.command == "reconcile":
+        if args.dry_run and not args.reserved:
+            parser.error("--dry-run requires --reserved")
         if not 1 <= args.limit <= 1000:
             parser.error("limit must be between 1 and 1000")
         result = asyncio.run(reconcile(args))
