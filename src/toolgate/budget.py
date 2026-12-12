@@ -147,14 +147,35 @@ class BudgetStore:
             now = await self._now(session)
             usage = await session.get(DailyUsage, (principal_id, now.date()))
             used = usage.used if usage else 0
+            # Derive the total and its breakdown from the same query, including
+            # earlier UTC days whose calls still hold capacity.
+            held = await session.execute(
+                select(Call.state, func.count())
+                .where(Call.principal_id == principal_id, Call.slot_held.is_(True))
+                .group_by(Call.state)
+            )
+            by_state = dict.fromkeys(("reserved", "dispatching", "running", "unknown"), 0)
+            by_state.update(held.all())
+            inflight = sum(by_state.values())
+            remaining = principal.daily_limit - used
+            blocked_by = []
+            if remaining <= 0:
+                blocked_by.append("DAILY_BUDGET_EXHAUSTED")
+            if inflight >= principal.max_inflight:
+                blocked_by.append("CONCURRENCY_EXHAUSTED")
+            reset = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
             return {
                 "principal_id": principal_id,
                 "utc_date": now.date().isoformat(),
                 "used": used,
                 "daily_limit": principal.daily_limit,
-                "remaining": principal.daily_limit - used,
+                "remaining": remaining,
+                "blocked_by": blocked_by,
+                "daily_reset_at": reset.isoformat(),
                 "max_inflight": principal.max_inflight,
-                "inflight": await self._held(session, principal_id),
+                "inflight": inflight,
+                "inflight_by_state": by_state,
+                "available_now": max(0, min(remaining, principal.max_inflight - inflight)),
             }
 
     async def audit_rejection(self, principal_id, reason):
