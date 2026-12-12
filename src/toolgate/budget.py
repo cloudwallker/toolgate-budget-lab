@@ -149,12 +149,20 @@ class BudgetStore:
             used = usage.used if usage else 0
             inflight = await self._held(session, principal_id)
             remaining = principal.daily_limit - used
+            blocked_by = []
+            if remaining <= 0:
+                blocked_by.append("DAILY_BUDGET_EXHAUSTED")
+            if inflight >= principal.max_inflight:
+                blocked_by.append("CONCURRENCY_EXHAUSTED")
+            reset = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
             return {
                 "principal_id": principal_id,
                 "utc_date": now.date().isoformat(),
                 "used": used,
                 "daily_limit": principal.daily_limit,
                 "remaining": remaining,
+                "blocked_by": blocked_by,
+                "daily_reset_at": reset.isoformat(),
                 "max_inflight": principal.max_inflight,
                 "inflight": inflight,
                 "available_now": max(0, min(remaining, principal.max_inflight - inflight)),

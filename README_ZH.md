@@ -26,6 +26,8 @@
 
 `GET /v1/budget` 的 `available_now` 同时考虑剩余每日额度和可用并发槽位，反映读取快照时还能接纳的调用数。每个新请求仍须通过实时准入。
 
+当 `available_now` 为零，`blocked_by` 按准入顺序列出已耗尽的每日额度（`DAILY_BUDGET_EXHAUSTED`）或并发槽位（`CONCURRENCY_EXHAUSTED`），两者可能同时出现。空列表表示两项均有余量。`daily_reset_at` 给出下一个 UTC 零点，此时仍被占用的槽位会继续限制新调用。
+
 ## 快速启动
 
 需要 Docker Engine 和 Compose。首次启动生成随机本地演示凭据；再次启动保留凭据、数据卷和已有额度。
